@@ -1,0 +1,17 @@
+const defaultProducts=window.PANDA_CATALOG;
+const products=JSON.parse(localStorage.getItem('panda-products-v3')||'null')||defaultProducts;
+let cart=JSON.parse(localStorage.getItem('panda-cart')||'[]');
+const money=n=>new Intl.NumberFormat('ru-RU').format(n)+' ₽';
+const productsEl=document.querySelector('#products');
+function renderProducts(filter='all'){productsEl.innerHTML=products.filter(p=>filter==='all'||p.type===filter).map(p=>`<article class="product"><div class="product-art">${p.image?`<img class="product-photo" src="${p.image}" alt="${p.name}"/>`:`<span class="tea-symbol">${p.symbol}</span>`}</div><div class="product-info"><h3>${p.name}</h3><p>${p.desc}</p><div class="product-foot"><span class="price">${money(p.price)}</span>${p.stock===0?'<span class="sold-out">Нет в наличии</span>':`<button class="add" data-add="${p.id}" aria-label="Добавить ${p.name} в корзину">+</button>`}</div></div></article>`).join('')}
+function save(){localStorage.setItem('panda-cart',JSON.stringify(cart));renderCart()}
+function renderCart(){const items=document.querySelector('#cartItems');const count=cart.reduce((s,i)=>s+i.qty,0);document.querySelector('#cartCount').textContent=count;document.querySelector('#cartTotal').textContent=money(cart.reduce((s,i)=>s+i.price*i.qty,0));items.innerHTML=cart.length?cart.map(i=>`<div class="cart-row"><div class="cart-row-art">${i.symbol}</div><div class="cart-row-main"><strong>${i.name}</strong><small>${i.qty} × ${money(i.price)}</small></div><button class="remove" data-remove="${i.id}" aria-label="Удалить ${i.name}">×</button></div>`).join(''):'<p class="empty">Корзина пока пуста.<br>Выберите чай, который хочется попробовать.</p>'}
+function toast(text){const el=document.querySelector('#toast');el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200)}
+function openCart(){document.querySelector('#cartOverlay').hidden=false;document.querySelector('#cartDrawer').classList.add('open');document.querySelector('#cartDrawer').setAttribute('aria-hidden','false')}
+function closeCart(){document.querySelector('#cartOverlay').hidden=true;document.querySelector('#cartDrawer').classList.remove('open');document.querySelector('#cartDrawer').setAttribute('aria-hidden','true')}
+productsEl.addEventListener('click',e=>{const id=Number(e.target.dataset.add);if(!id)return;const p=products.find(x=>x.id===id);const existing=cart.find(x=>x.id===id);if((existing?.qty||0)>=p.stock)return toast('Этого товара больше нет в наличии');existing?existing.qty++:cart.push({...p,qty:1});save();toast('Добавили в корзину');openCart()});
+document.querySelector('#cartItems').addEventListener('click',e=>{const id=Number(e.target.dataset.remove);if(!id)return;cart=cart.filter(x=>x.id!==id);save()});
+document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderProducts(b.dataset.filter)}));
+document.querySelector('#openCart').addEventListener('click',openCart);document.querySelector('#closeCart').addEventListener('click',closeCart);document.querySelector('#cartOverlay').addEventListener('click',closeCart);
+document.querySelector('#checkout').addEventListener('click',()=>cart.length?toast('Форма заказа будет подключена после подтверждения способов оплаты и доставки.'):toast('Сначала добавьте товары в корзину'));
+renderProducts();renderCart();
